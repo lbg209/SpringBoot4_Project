@@ -5,6 +5,7 @@ import com.inspire7.myspringbootproject4.exception.BusinessException;
 import com.inspire7.myspringbootproject4.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class UserRestController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public List<UserEntity> getUsers() {
         List<UserEntity> userEntityList = userRepository.findAll();
 
@@ -36,6 +38,7 @@ public class UserRestController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_USER')")
     public UserEntity getUserById(@PathVariable Long id) {
         Optional<UserEntity> optionalUser = userRepository.findById(id);
 
@@ -74,5 +77,11 @@ public class UserRestController {
 
     private static UserEntity getOrElseThrow(Optional<UserEntity> optionalUser) {
         return optionalUser.orElseThrow(() -> new BusinessException("User Not Found", HttpStatus.NOT_FOUND));
+    }
+
+    //인증없이 접근할 수 있는 메서드
+    @GetMapping("/welcome")
+    public String welcome() {
+        return "Welcome this endpoint is not secure";
     }
 }
