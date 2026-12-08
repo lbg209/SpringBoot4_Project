@@ -2,10 +2,7 @@ package com.inspire7.myspringbootproject4.controller.dto;
 
 import com.inspire7.myspringbootproject4.entity.Student;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,6 +25,9 @@ public class StudentDTO {
         @Size(max = 20, message = "Student number cannot exceed 20 characters")
         private String studentNumber;
 
+        @NotNull(message = "Department ID is required")
+        private Long departmentId;
+
         @Valid
         private StudentDetailDTO detailRequest;
     }//StudentDTO.Request
@@ -45,7 +45,7 @@ public class StudentDTO {
         @Size(max = 20, message = "Phone number cannot exceed 20 characters")
         private String phoneNumber;
 
-        @Email
+        @Email(message = "Email format is invalid")
         @Size(max = 100, message = "Email cannot exceed 100 characters")
         private String email;
 
@@ -79,24 +79,50 @@ public class StudentDTO {
         private Long id;
         private String name;
         private String studentNumber;
+        private DepartmentDTO.SimpleResponse department;
         private StudentDetailResponse detail;
 
-        public static Response fromEntity(Student student) {
-            StudentDetailResponse detailResponse = student.getStudentDetail() != null
-                    ? StudentDetailResponse.builder()
-                    .id(student.getStudentDetail().getId())
-                    .address(student.getStudentDetail().getAddress())
-                    .phoneNumber(student.getStudentDetail().getPhoneNumber())
-                    .email(student.getStudentDetail().getEmail())
-                    .dateOfBirth(student.getStudentDetail().getDateOfBirth())
-                    .build()
-                    : null;
+    public static Response fromEntity(Student student) {
+        //학과는 기본 정보만 담는다. 학과별 학생 수는 학과 조회 API 가 제공한다.
+        DepartmentDTO.SimpleResponse departmentResponse = student.getDepartment() != null
+                ? DepartmentDTO.SimpleResponse.fromEntity(student.getDepartment())
+                : null;
 
-            return Response.builder()
+        StudentDetailResponse detailResponse = student.getStudentDetail() != null
+                ? StudentDetailResponse.builder()
+                .id(student.getStudentDetail().getId())
+                .address(student.getStudentDetail().getAddress())
+                .phoneNumber(student.getStudentDetail().getPhoneNumber())
+                .email(student.getStudentDetail().getEmail())
+                .dateOfBirth(student.getStudentDetail().getDateOfBirth())
+                .build()
+                : null;
+
+        return Response.builder()
+                .id(student.getId())
+                .name(student.getName())
+                .studentNumber(student.getStudentNumber())
+                .department(departmentResponse)
+                .detail(detailResponse)
+                .build();
+    }
+}
+
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class SimpleResponse {
+        private Long id;
+        private String name;
+        private String studentNumber;
+
+        public static SimpleResponse fromEntity(Student student) {
+            return SimpleResponse.builder()
                     .id(student.getId())
                     .name(student.getName())
                     .studentNumber(student.getStudentNumber())
-                    .detail(detailResponse)
                     .build();
         }
     }
